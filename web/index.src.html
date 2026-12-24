@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bit by Bit</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Outfit;src:url(__FONT__) format("woff2");font-weight:100 900}
+:root{color-scheme:light dark;--st:0px;--sb:0px;
+--hero:light-dark(#ffc93c,#2b2363);--blank:light-dark(#f9b81f,#383080);--tone:light-dark(#ffd76c,#4a4199);
+--bg:light-dark(#ffffff,#17122f);--panel:light-dark(#f1eefb,#262046);--ink:light-dark(#241c55,#f7f4ff);--soft:light-dark(#5c5583,#b8b0dc);--line:light-dark(#dfd9f2,#362f5e);
+--berry:light-dark(#d8402a,#ff8266);--act:#ff7657;--onact:#2a0d1c;--down:light-dark(#0f7a63,#5fdcb8);--up:light-dark(#8f5600,#ffcf5c);--on:light-dark(#241c55,#ffffff)}
+:root[data-theme=light],:root[data-look=light]{color-scheme:light}:root[data-theme=dark],:root[data-look=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}
+body{margin:0 auto;max-width:600px;background:var(--bg);color:var(--ink);font:400 17px/1.45 Outfit,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}ul{list-style:none}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+h2{font-size:26px;font-weight:700;line-height:1.15;letter-spacing:-.01em}
+:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--hero);color:var(--on);padding:calc(var(--st) + 14px) 20px 26px;border-radius:0 0 34px 34px}
+.top{display:flex;align-items:center;justify-content:space-between;font-size:16px;font-weight:500}
+.top button{width:48px;height:48px;margin-right:-10px;display:grid;place-items:center}
+.now{display:flex;justify-content:space-between;gap:12px}
+.big{font-size:clamp(60px,20vw,88px);font-weight:700;line-height:.95;letter-spacing:-.045em;white-space:nowrap}
+.big small{font-size:22px;font-weight:500;letter-spacing:0;margin-left:5px}
+#sub{font-size:16px;margin-top:8px;line-height:1.35}
+.side{flex:none;text-align:right;line-height:1.25;font-size:16px}.side dd{font-size:28px;font-weight:700;line-height:1.1}
+.side dd small{font-size:16px;font-weight:500}.side div+div{margin-top:12px}
+.board{display:grid;gap:4px;margin-top:22px}
+.t{aspect-ratio:1;border-radius:18%;overflow:hidden;display:block}.t svg{width:100%;height:100%;display:block}
+.t.next{box-shadow:0 0 0 3px var(--on)}
+.t.new{animation:flip .55s both cubic-bezier(.3,1.3,.5,1)}@keyframes flip{0%{transform:perspective(300px) rotateY(180deg) scale(.7)}60%{transform:perspective(300px) rotateY(0) scale(1.22)}100%{transform:none}}
+.cap{margin-top:16px;display:flex;justify-content:space-between;gap:14px;font-size:17px;line-height:1.3}.cap b{font-weight:700}.rw{margin-top:14px;padding-top:12px;border-top:2px solid var(--tone);font-size:17px;line-height:1.3;overflow-wrap:anywhere}.cap span:last-child{text-align:right}
+</style>
+<main id="app" hidden>
+<div id="v-today">
+<section class="hero">
+  <div class="top"><span><span id="today"></span><span id="sample" hidden> (sample data)</span></span>
+    <button id="openPlan" aria-label="Plan and settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h10M19 7h2M3 17h2M11 17h10"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></div>
+  <div class="now"><div><h1 class="big"><span id="cur"></span><small class="u"></small></h1><p id="sub"></p></div>
+    <dl class="side"><div><dt id="lostL"></dt><dd id="lostV"></dd></div><div><dt id="leftL"></dt><dd id="leftV"></dd><dd id="leftP" style="font-size:16px;font-weight:400"></dd></div></dl></div>
+  <div class="board" id="board"></div>
+  <p class="cap"><span id="capA"></span><span id="capB"></span></p>
+  <p class="rw" id="rw" hidden></p>
+</section>
+<style>
+.sec{padding:26px 20px 0}
+.hab{display:grid;gap:10px;margin-top:14px}
+.hab button{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:8px 16px 8px 10px;border-radius:20px;background:var(--panel);text-align:left;font-size:18px;font-weight:500;overflow-wrap:anywhere}
+.hab .t{width:46px;flex:none}.hab .t.pop{animation:flip .45s both cubic-bezier(.3,1.3,.5,1)}
+.hab em{margin-left:auto;font-style:normal;font-size:16px;color:var(--soft);flex:none}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:14px;text-align:center;font-size:15px;color:var(--soft)}
+.wk .t{border-radius:50%;margin-bottom:5px}.wk .is{color:var(--ink);font-weight:700}
+.note{color:var(--soft);margin-top:12px}
+.pad{height:calc(116px + var(--sb))}
+</style>
+<section class="sec"><h2>Today's three</h2><div class="hab" id="hab"></div></section>
+<section class="sec"><h2 id="wkH"></h2><div class="wk" id="wk"></div><p class="note" id="wkN"></p></section>
+<div class="pad"></div>
+</div>
+<style>
+.page{padding:calc(var(--st) + 26px) 20px 0}.page>h1,.log h1{font-size:36px;font-weight:700;line-height:1.1;letter-spacing:-.02em}
+#chart{width:100%;height:250px;display:block;margin-top:10px;touch-action:pan-y}#chart text{font-size:14px;fill:var(--soft)}#chart .k{fill:var(--ink);font-weight:600}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 14px}.pc div{background:var(--panel);border-radius:20px;padding:14px 16px}.pc dt{font-size:16px;color:var(--soft)}.pc dd{font-size:28px;font-weight:700;line-height:1.15}.pc small{font-size:16px;font-weight:500}
+.bad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 12px;margin-top:16px;text-align:center;font-size:15px;line-height:1.25}
+.bad .t{width:78%;margin:0 auto 8px;border-radius:50%}.bad .off{color:var(--soft)}
+.link{min-height:44px;font-weight:600;color:var(--berry);text-decoration:underline;text-underline-offset:4px}
+</style>
+<div id="v-progress" hidden>
+<section class="page"><h1 id="pct"></h1><p class="note" id="look"></p><svg id="chart" role="img" aria-label="Weight over time"></svg>
+  <dl class="pc" id="pc"></dl><p id="read"></p><button class="link" id="fixDate" hidden></button></section>
+<style>
+.wb{margin-top:14px;display:grid;gap:10px}.wb li{display:grid;grid-template-columns:62px minmax(0,1fr) 52px;gap:12px;align-items:center}.wb i{display:block;height:20px;border-radius:6px;min-width:4px}.wb b{text-align:right;font-weight:600}
+</style>
+<section class="sec"><h2>Week by week</h2><p class="note" id="wbN"></p><ul class="wb" id="wb"></ul></section>
+<style>
+#wchart{width:100%;height:150px;display:block;margin-top:12px}#wchart text{font-size:14px;fill:var(--soft)}#wchart .k{fill:var(--ink);font-weight:600}
+.add{width:100%;margin-top:14px}
+.li button{width:100%;min-height:52px;display:flex;align-items:center;gap:14px;text-align:left;padding:8px 0;border-bottom:1px solid var(--line)}
+.li .t{width:42px;flex:none}.li span:nth-of-type(2){flex:1;overflow-wrap:anywhere;line-height:1.3}.li b{font-weight:600;display:block}.li em{font-style:normal;font-size:15px;color:var(--soft);flex:none}.li .none{color:var(--soft)}
+</style>
+<section class="sec"><h2>Waist</h2><p class="note" id="wsN"></p><svg id="wchart" role="img" aria-label="Waist over time"></svg><div class="li" id="wsL"></div><button class="quiet add" id="wsA">Add a measurement</button></section>
+<section class="sec"><h2>Rewards</h2><p class="note">Pick a treat for any star. Tap one to add or change it.</p><div class="li" id="rwL" style="margin-top:8px"></div></section>
+<section class="sec"><h2>Badges</h2><div class="bad" id="bad"></div></section><div class="pad"></div>
+</div>
+<style>
+.log li{border-bottom:1px solid var(--line)}
+.row{width:100%;display:grid;grid-template-columns:1fr auto 58px;column-gap:14px;align-items:baseline;text-align:left;padding:13px 0;min-height:56px}
+.row b{font-weight:600}.row .w{font-size:20px;font-weight:700}.row small{font-size:15px;font-weight:400}.row .d{text-align:right;font-weight:600}
+.row .wn{color:var(--soft);font-size:15px;display:block}.row .n{grid-column:1/-1;color:var(--soft);font-size:16px;overflow-wrap:anywhere;padding-top:3px}
+.ex b,.ex .w{font-weight:400;color:var(--soft)}.ex .w{font-size:17px}
+.dn{color:var(--down)}.up{color:var(--up)}
+.dock{position:fixed;left:50%;translate:-50% 0;bottom:0;width:100%;max-width:600px;display:grid;grid-template-columns:repeat(3,1fr) 1.7fr;gap:4px;align-items:center;padding:10px 16px calc(10px + var(--sb)) 8px;background:var(--bg);border-top:1px solid var(--line)}
+.dock button{min-height:56px;font-size:14px;font-weight:500;color:var(--soft);display:grid;place-items:center;align-content:center;gap:3px}
+.dock [aria-current=page]{color:var(--ink);font-weight:700}
+.main,.dock .main{width:100%;min-height:56px;border-radius:28px;background:var(--act);color:var(--onact);font-weight:700;font-size:18px;display:block}
+.main:active{filter:brightness(.93)}
+</style>
+<div id="v-log" hidden><section class="page log"><h1>Weight log</h1><p class="note">Weekly weigh-ins count toward your goal. Daily checks don't.</p><ul id="list"></ul></section><div class="pad"></div></div>
+<nav class="dock" aria-label="Main">
+  <button data-v="today"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><circle cx="17" cy="7" r="4"/><circle cx="7" cy="17" r="4"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Today</button>
+  <button data-v="progress"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6 5 4-2 8 9"/></svg>Progress</button>
+  <button data-v="log"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Log</button>
+  <button class="main" id="add">Log weight</button></nav>
+</main>
+<style>
+#dWin .sheet{text-align:center;justify-items:center}#dWin .t{width:150px;animation:flip .8s both cubic-bezier(.3,1.3,.5,1)}#dWin h2{font-size:36px}
+</style>
+<dialog id="dWin" aria-labelledby="winH"><div class="sheet"><div class="t" id="winT"></div><h2 id="winH"></h2><p id="winP" style="max-width:30ch"></p><p id="winR" style="font-size:20px;font-weight:700;max-width:28ch;overflow-wrap:anywhere" hidden></p><button class="main" id="winX">Keep going</button></div></dialog>
+<style>
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:600px;max-height:94dvh;background:var(--bg);color:var(--ink);border-radius:26px 26px 0 0;overflow:auto}
+dialog[open]{animation:rise .26s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{transform:translateY(60px);opacity:.3}}
+dialog::backdrop{background:#0d0826a6}
+.sheet{padding:24px 22px calc(22px + var(--sb));display:grid;gap:18px}
+.sheet h2{font-size:27px;line-height:1.15;font-weight:800;letter-spacing:-.02em}
+.sheet label{display:grid;gap:5px;font-weight:700;font-size:15px}
+.sheet input,.sheet textarea{width:100%;min-height:52px;border:2px solid transparent;border-radius:12px;background:var(--panel);padding:11px 14px;font-size:18px;font-weight:600}
+.sheet textarea{resize:none;font-size:16px;font-weight:500}
+.sheet input:focus,.sheet textarea:focus{outline:0;border-color:var(--berry)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.two input[type=date]{font-size:16px;padding-inline:10px}
+.step{display:grid;grid-template-columns:60px 1fr 60px;align-items:center;gap:8px}
+.step button{width:60px;height:60px;border-radius:50%;background:var(--panel);font-size:30px;font-weight:600;line-height:1;user-select:none}
+.step input{font-size:58px;font-weight:800;letter-spacing:-.04em;text-align:center;background:none;padding:0;height:80px}
+.acts{display:flex;gap:10px}.quiet{min-height:54px;padding:0 20px;border-radius:27px;font-weight:700;background:var(--panel);flex:none}
+.err{color:var(--berry);font-weight:700}.hint{color:var(--soft);line-height:1.45}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--panel);border-radius:14px;padding:4px}
+.seg button{min-height:46px;border-radius:11px;font-weight:600}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.data{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px}.data h3{margin:0;font-size:19px}
+.toast{position:fixed;left:50%;translate:-50% 0;bottom:calc(98px + var(--sb));width:max-content;max-width:min(556px,calc(100% - 44px));background:var(--ink);color:var(--bg);border-radius:14px;padding:11px 18px;display:flex;gap:16px;align-items:center;font-weight:600;z-index:5}
+.toast button{font-weight:800;text-decoration:underline;min-height:32px}
+</style>
+<dialog id="dLog" aria-labelledby="tLog"><form class="sheet" id="fLog" novalidate>
+  <h2 id="tLog">Log weight</h2>
+  <div class="step"><button type="button" id="minus" aria-label="Down 0.1">−</button><input id="wIn" inputmode="decimal" autocomplete="off" aria-label="Weight"><button type="button" id="plus" aria-label="Up 0.1">+</button></div>
+  <p class="hint" id="delta" style="text-align:center;margin-top:-14px"></p>
+  <label>Date<input type="date" id="dIn"></label>
+  <div id="cntBox" style="display:grid;gap:8px"><div class="seg" role="group" aria-label="What this weight is for"><button type="button" id="cN">Daily check</button><button type="button" id="cY">This week's weigh-in</button></div><p class="hint" id="cntH"></p></div>
+  <label>Notes<textarea id="nIn" rows="2" maxlength="300" placeholder="Anything worth remembering"></textarea></label>
+  <p class="err" id="eLog" role="alert" hidden></p>
+  <div class="acts"><button type="button" class="quiet" id="del">Delete</button><button type="button" class="quiet" id="cLog">Cancel</button><button class="main">Save</button></div>
+</form></dialog>
+<dialog id="dRw" aria-labelledby="tRw"><form class="sheet" id="fRw" novalidate><h2 id="tRw"></h2>
+  <label>Your reward<input id="rwI" maxlength="60" autocomplete="off" placeholder="Something to look forward to"></label>
+  <div class="acts"><button type="button" class="quiet" id="cRw">Cancel</button><button class="main">Save reward</button></div></form></dialog>
+<dialog id="dWs" aria-labelledby="tWs"><form class="sheet" id="fWs" novalidate><h2 id="tWs"></h2>
+  <p class="hint">Measure just above your hip bones, standing and breathing out. Once a month is plenty.</p>
+  <div class="two"><label><span id="wsU"></span><input id="wsI" inputmode="decimal" autocomplete="off"></label><label>Date<input type="date" id="wsD"></label></div>
+  <p class="err" id="eWs" role="alert" hidden></p>
+  <div class="acts"><button type="button" class="quiet" id="xWs">Delete</button><button type="button" class="quiet" id="cWs">Cancel</button><button class="main">Save</button></div></form></dialog>
+<dialog id="dPlan" aria-labelledby="tPlan"><form class="sheet" id="fPlan" novalidate>
+  <h2 id="tPlan"></h2>
+  <p class="hint" id="intro">Set where you're starting and where you want to be. You can change any of it later.</p>
+  <div class="seg" role="group" aria-label="Units"><button type="button" id="uLb">Pounds</button><button type="button" id="uKg">Kilograms</button></div>
+  <div class="two"><label>Starting date<input type="date" id="sD"></label><label>Starting weight<input id="sW" inputmode="decimal" autocomplete="off"></label></div>
+  <div style="display:grid;gap:6px"><span style="font-weight:700;font-size:15px" id="wdL">Weigh-in day</span><div class="seg" id="wd" role="group" aria-labelledby="wdL"></div><p class="hint" id="wdH"></p></div>
+  <div style="display:grid;gap:8px"><span style="font-weight:700;font-size:15px" id="rmL">Reminder that morning</span><div class="two"><div class="seg" role="group" aria-labelledby="rmL"><button type="button" id="rY">On</button><button type="button" id="rN">Off</button></div><input type="time" id="rT" aria-label="Reminder time"></div>
+    <button type="button" class="quiet" id="rF" hidden>Allow notifications</button><button type="button" class="quiet" id="rS">Send a test reminder</button></div>
+  <div class="two"><label>Target date<input type="date" id="gD"></label><label>Target weight<input id="gW" inputmode="decimal" autocomplete="off"></label></div>
+  <p class="hint" id="pace" role="status"></p>
+  <div id="more2" style="display:grid;gap:18px"><label>Today's three<input id="h0" maxlength="40" aria-label="First daily habit"><input id="h1" maxlength="40" aria-label="Second daily habit"><input id="h2" maxlength="40" aria-label="Third daily habit"></label>
+    <div class="seg" role="group" aria-label="Appearance"><button type="button" data-l="light">Bright</button><button type="button" data-l="dark">Dark</button><button type="button" data-l="auto">Match phone</button></div></div>
+  <p class="err" id="ePlan" role="alert" hidden></p>
+  <div class="acts"><button type="button" class="quiet" id="cPlan">Cancel</button><button class="main" id="sPlan">Save plan</button></div>
+  <div class="data" id="data"><h3>Your data</h3><p class="hint" id="abN"></p>
+    <button type="button" class="quiet" id="abB"></button><button type="button" class="quiet" id="abX">Turn off automatic backup</button>
+    <button type="button" class="quiet" id="bk">Save a backup</button><button type="button" class="quiet" id="csv">Export spreadsheet (CSV)</button><button type="button" class="quiet" id="wdA">Add the home screen widget</button></div>
+  <button type="button" class="quiet" id="rs">Restore from a backup</button>
+</form></dialog>
+<div class="toast" id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),N=window.Native,KG=2.2046226218,DAY=864e5;
+/* ---------- dates: 'YYYY-MM-DD' <-> whole day numbers ---------- */
+const dn=s=>Math.round(Date.parse(s+'T00:00:00Z')/DAY),ds=n=>new Date(n*DAY).toISOString().slice(0,10);
+const now=()=>{const d=new Date;return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY)};
+const fmt=(n,o)=>new Date(n*DAY).toLocaleDateString('en-US',{timeZone:'UTC',...o});
+const md=n=>fmt(n,{month:'short',day:'numeric'}),mdy=n=>fmt(n,{month:'short',day:'numeric',year:'numeric'});
+const dow=n=>(n+4)%7,DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+/* ---------- state: weights are kept in pounds ---------- */
+const HAB=['Moved for 20 minutes','Drank enough water','Ate my vegetables'];
+const sample=()=>{const w=[196.4,195.4,194.4,194.7,193.4,192.3,191.7,191.9,190.6,190.1,189,188.4,188.9,187.9,187.1,186.6,185.7,185.9,184.8,184.2,183.6,183.1,183.4,182.4,181.8,180.9,180.6,180.1,179.7,179.1,178.6,179.6,177.9],
+  notes={4:'Birthday weekend',9:'Started walking after dinner',18:'Out of town all week',26:'New boots, longer loop',30:'Thanksgiving leftovers',33:'Lightest all year'},s=dn('2026-05-05');
+  const days={};for(let i=0;i<60;i++)if(i%7!==5&&i!==0)days[ds(dn('2026-12-24')-i)]=i%3?[0,1]:[0,1,2];days['2026-12-24']=[0];
+  return{v:1,habits:HAB,days,look:'light',rewards:['New fishing lure','Movie night','','','New walking shoes','','','Weekend away'],waist:[['2026-05-05',41.5],['2026-06-09',41],['2026-07-14',40],['2026-08-18',39.5],['2026-09-22',38.5],['2026-10-27',38],['2026-12-01',37.5]].map(([d,v])=>({d,v})),rem:{on:true,t:'07:00'},wd:2,unit:'lb',plan:{sd:'2026-05-05',sw:198,gd:'2027-05-04',gw:158},log:w.map((x,i)=>({d:ds(s+7*(i+1)),w:x,n:notes[i+1]||''})).concat([{d:'2026-12-20',w:179.5,n:'',x:1},{d:'2026-12-23',w:179,n:'Salty dinner last night',x:1}])}};
+const valid=o=>o&&o.v===1&&(o.unit==='lb'||o.unit==='kg')&&o.plan&&[o.plan.sw,o.plan.gw].every(x=>x>0&&x<2000)&&[o.plan.sd,o.plan.gd].every(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(dn(d)))&&Array.isArray(o.log)&&o.log.every(e=>e&&/^\d{4}-\d\d-\d\d$/.test(e.d)&&!isNaN(dn(e.d))&&e.w>0&&e.w<2000);
+/* the weigh-in day closest to a date, at most three days away */
+const near=(n,wd=S.wd)=>n+((wd-dow(n)+10)%7)-3;
+const REM={on:true,t:'07:00'};
+const CM=2.54,goodWaist=v=>v>=15&&v<=100;
+const clean=o=>({v:1,rewards:(Array.isArray(o.rewards)?o.rewards:[]).slice(0,60).map(x=>typeof x==='string'?x.slice(0,60):''),
+  waist:(Array.isArray(o.waist)?o.waist:[]).filter(e=>e&&/^\d{4}-\d\d-\d\d$/.test(e.d)&&!isNaN(dn(e.d))&&goodWaist(+e.v)).map(e=>({d:e.d,v:+e.v})),rem:o.rem&&/^([01]\d|2[0-3]):[0-5]\d$/.test(o.rem.t)?{on:!!o.rem.on,t:o.rem.t}:{...REM},look:['auto','dark'].includes(o.look)?o.look:'light',habits:HAB.map((h,i)=>String(Array.isArray(o.habits)&&o.habits[i]||h).slice(0,40)),
+  days:Object.fromEntries(Object.entries(o.days||{}).filter(([d,a])=>/^\d{4}-\d\d-\d\d$/.test(d)&&Array.isArray(a)).map(([d,a])=>[d,[0,1,2].filter(i=>a.includes(i))])),
+  unit:o.unit,plan:{sd:o.plan.sd,sw:+o.plan.sw,gd:o.plan.gd,gw:+o.plan.gw},...week(o)});
+/* x marks a daily check: it is kept in the log but never counts toward progress.
+   Data from before weigh-in days existed keeps the entry closest to the weigh-in day for each week. */
+const week=o=>{const has=Number.isInteger(o.wd)&&o.wd>=0&&o.wd<7,wd=has?o.wd:dow(dn(o.plan.sd)),log=o.log.map(e=>({d:e.d,w:+e.w,n:String(e.n||'').slice(0,300),...(has&&e.x?{x:1}:{})}));
+  if(!has){const last={};log.sort((a,b)=>a.d<b.d?-1:1).forEach(e=>{const k=near(dn(e.d),wd);const o=last[k],far=q=>Math.abs(dn(q.d)-k);if(!o)last[k]=e;else if(far(e)<=far(o)){o.x=1;last[k]=e}else e.x=1})}return{wd,log}};
+let S=null,unit='lb',editing=null,scrub=null;
+const load=()=>{let t=null;try{t=N?N.load():localStorage.getItem('bitbybit')}catch(e){}
+  try{const o=JSON.parse(t);if(valid(o))return clean(o)}catch(e){}return N?null:sample()};
+const save=()=>{const t=JSON.stringify(S);let ok=true;try{if(N)ok=N.save(t);else localStorage.setItem('bitbybit',t)}catch(e){ok=!N}
+  if(!ok)toast('That did not save. Check that the phone has free storage.')};
+const cv=(lb,u=S.unit)=>u==='kg'?lb/KG:lb,back=(x,u)=>u==='kg'?x*KG:x;
+const f1=(lb,u)=>{const r=Math.round(cv(lb,u)*10)/10;return Number.isInteger(r)?String(r):r.toFixed(1)};
+const U=()=>S?S.unit:unit;
+const pts=()=>[{x:dn(S.plan.sd),w:S.plan.sw,start:1},...S.log.filter(e=>!e.x).map(e=>({x:dn(e.d),w:e.w,n:e.n,d:e.d})).sort((a,b)=>a.x-b.x)];
+const num=s=>{const x=parseFloat(String(s).replace(',','.'));return isFinite(x)?x:NaN};
+/* ---------- tiles: every shape is drawn on a 40 by 40 square ---------- */
+const INK='#241c55',COL=[['#3557e0','#ffc93c','#ff9ec7'],['#ff7657','#ffe3ec','#241c55'],['#12a187','#d6f5c9','#ffc93c'],['#ff9ec7','#d8402a','#fff1c9'],['#fff4dc','#3557e0','#ff7657'],['#8fd3f7','#241c55','#ffffff'],['#7a4fd6','#ffb9d6','#ffc93c']];
+const SH=[(b,c)=>`<path d="M0 0H40A40 40 0 0 1 0 40Z" fill="${b}"/><path d="M0 0H20A20 20 0 0 1 0 20Z" fill="${c}"/>`,
+ (b,c)=>`<path d="M0 0a20 20 0 0 0 40 0Z" fill="${b}"/><path d="M0 40a20 20 0 0 1 40 0Z" fill="${c}"/>`,
+ (b,c)=>`<path d="M0 0C0 24 16 40 40 40C40 16 24 0 0 0Z" fill="${b}"/><circle cx="20" cy="20" r="6" fill="${c}"/>`,
+ (b,c)=>`<circle cx="20" cy="20" r="15" fill="${b}"/><path d="M20 5a15 15 0 0 1 0 30Z" fill="${c}"/>`,
+ (b,c)=>`<path d="M0 0L20 20L0 40ZM40 0L20 20L40 40Z" fill="${b}"/><circle cx="20" cy="20" r="5.5" fill="${c}"/>`,
+ (b,c)=>`<g fill="${b}"><circle cx="13" cy="13" r="9"/><circle cx="27" cy="13" r="9"/><circle cx="13" cy="27" r="9"/><circle cx="27" cy="27" r="9"/></g><circle cx="20" cy="20" r="6" fill="${c}"/>`,
+ (b,c)=>`<path d="M0 0H20V20H0ZM20 20H40V40H20Z" fill="${b}"/><circle cx="30" cy="10" r="6" fill="${c}"/><circle cx="10" cy="30" r="6" fill="${c}"/>`],
+ STAR=(b,c)=>`<path d="M20 3l4.2 7L32 8l-2 7.8 7 4.2-7 4.2 2 7.8-7.8-2L20 37l-4.2-7L8 32l2-7.8L3 20l7-4.2L8 8l7.8 2z" fill="${b}"/><circle cx="20" cy="20" r="5" fill="${c}"/>`;
+const art=(i,on,star)=>{const[a,b,c]=star?['#241c55','#ffc93c','#ff7657']:COL[(i*3+Math.floor(i/5))%7],k=(i*5+Math.floor(i/3))%7;
+  return`<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="${on?a:'var(--blank)'}"/><g transform="rotate(${star?0:i*90%360} 20 20)">${(star?STAR:SH[k])(on?b:'var(--tone)',on?c:'var(--blank)')}</g></svg>`};
+/* one tile is one pound or kilo; very small or large goals use a half, two or five */
+const r1=x=>Math.round(x*10)/10;
+const board=()=>{const p=pts(),a=r1(cv(S.plan.sw)),tot=r1(a-cv(S.plan.gw)),step=[.5,1,2,5,10].find(s=>tot/s<=60)||tot/60,n=Math.max(1,Math.ceil(tot/step-1e-6));
+  const at=w=>r1(cv(w))<=r1(cv(S.plan.gw))?n:Math.max(0,Math.min(n-1,Math.floor((a-r1(cv(w)))/step+1e-6)));
+  const won=[];p.forEach(q=>{while(won.length<at(q.w))won.push(q)});return{n,step,won,tot}};
+/* the row length that leaves the fewest gaps in the last row, staying near nine across */
+const columns=n=>{const from=n<18?4:6,to=n<18?7:11,gap=c=>(c-n%c)%c;let best=from;for(let c=from;c<=to;c++)if(Math.ceil(n/c)<=8&&(Math.ceil(n/best)>8||gap(c)<gap(best)||gap(c)===gap(best)&&Math.abs(c-9)<Math.abs(best-9)))best=c;return best};
+const isStar=(i,n)=>i%5===4||i===n-1,starsOf=B=>Array.from({length:B.n},(_,i)=>i).filter(i=>isStar(i,B.n)),lostAt=(i,B)=>i===B.n-1?B.tot:r1((i+1)*B.step);
+const each=s=>{const u=S.unit==='lb'?'pound':'kilo';return s===1?u:s===.5?'half '+u:`${s} ${u}s`};
+/* ---------- weigh-in day: open means this week's weigh-in can be done today ---------- */
+const due=()=>{const t=now(),n=near(t),done=pts().some(q=>near(q.x)===n);return{n,open:!done&&n<=t,next:done?n+7:n}};
+const span=(a,b)=>{const w=Math.max(1,Math.round((b-a)/7));return w===1?'this week':`in ${w} weeks`};
+/* ---------- showing up ---------- */
+const came=n=>{const d=ds(n);return(S.days[d]||[]).length>0||S.log.some(e=>e.d===d)||d===S.plan.sd};
+const mon=n=>n-((n+3)%7),wkDays=m=>{let c=0;for(let i=0;i<7;i++)if(came(m+i))c++;return c};
+const streak=()=>{let m=mon(now()),c=wkDays(m)>=3?1:0;while(wkDays(m-=7)>=3)c++;return c};
+const bestStreak=()=>{let b=0,c=0;for(let m=mon(dn(S.plan.sd));m<=now();m+=7){c=wkDays(m)>=3?c+1:0;b=Math.max(b,c)}return b};
+/* ---------- chart ---------- */
+let geo=null;
+const draw=()=>{const el=$('chart'),W=el.clientWidth,H=el.clientHeight;if(!S||!W)return;const p=pts(),L=p[p.length-1],x0=p[0].x,x1=Math.max(L.x,x0+7);
+  const ws=p.map(q=>q.w),hi=Math.max(...ws),lo=Math.min(S.plan.gw,...ws),X=x=>8+(x-x0)/(x1-x0)*(W-20),Y=w=>30+(hi-w)/Math.max(hi-lo,.1)*(H-78);
+  const P=p.map(q=>[X(q.x),Y(q.w)]),d='M'+P.map(q=>q.join(' ')).join('L'),s=P[scrub==null?P.length-1:scrub],g=Y(S.plan.gw);
+  el.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  el.innerHTML=`<path d="${d}L${P[P.length-1][0]} ${H-26}L8 ${H-26}Z" fill="var(--panel)"/>
+  <path d="M8 ${g}H${W-8}" stroke="var(--down)" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/><text class="k" x="${W-8}" y="${g-8}" text-anchor="end">Goal ${f1(S.plan.gw)}</text>
+  <path d="${d}" fill="none" stroke="var(--act)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="8" y="${H-6}">${md(x0)}</text>${P.length>1?`<text x="${W-8}" y="${H-6}" text-anchor="end">${md(L.x)}</text>`:''}
+  <text class="k" x="8" y="${P[0][1]-12}">${f1(p[0].w)}</text>${scrub==null?'':`<path d="M${s[0]} 24V${H-26}" stroke="var(--soft)" stroke-width="1.5"/>`}
+  <circle cx="${s[0]}" cy="${s[1]}" r="7" fill="var(--act)" stroke="var(--bg)" stroke-width="3"/>`;geo={P}};
+const lookText=()=>{const p=pts(),q=p[scrub==null?p.length-1:scrub];$('look').textContent=p.length<2?'Your line starts with your next weigh-in.':scrub==null?'Slide along the line to look back.':`${mdy(q.x)}: ${f1(q.w)} ${S.unit}`};
+const chg=d=>{const r=Math.round(cv(d)*10)/10;return r===0?'0':(r<0?'−':'+')+Math.abs(r).toFixed(1)};
+/* ---------- render ---------- */
+let view='today',fresh=null;
+const go=v=>{view=v;scrub=null;for(const x of['today','progress','log'])$('v-'+x).hidden=x!==view;document.querySelectorAll('.dock [data-v]').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0);if(S&&v==='progress'){lookText();draw();waist()}};
+/* hands Android the next reminder; it only needs telling when something changed */
+let told='';const remind=()=>{if(!N||!N.remind)return;const D=due(),[h,m]=S.rem.t.split(':').map(Number),a=[S.rem.on,D.open?D.n:D.next,S.wd,h,m],k=a.join();
+  if(k!==told){told=k;N.remind(...a)}if(S.rem.on&&!N.canNotify()&&!N.askedToNotify())N.askToNotify()};
+const paint=()=>{const l=S?S.look:'light',r=document.documentElement;l==='auto'?r.removeAttribute('data-look'):r.setAttribute('data-look',l);
+  try{N&&N.bars(l==='dark'||l==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches)}catch(e){}};
+const render=()=>{paint();$('app').hidden=!S;if(!S)return;const p=pts(),L=p[p.length-1],{sw,gw}=S.plan,u=S.unit,lost=sw-L.w,left=Math.max(L.w-gw,0),t=now(),gd=dn(S.plan.gd),past=left>0&&gd<t,sm=`<small> ${u}</small>`;
+  const wl=(gd-t)/7,need=left>0&&wl>=1?left/wl:null,wk=(L.x-p[0].x)/7,rate=wk>=1?lost/wk:null,r2=x=>r1(cv(x)).toFixed(1);
+  document.querySelectorAll('.u').forEach(e=>e.textContent=u);$('today').textContent=fmt(t,{weekday:'long',month:'long',day:'numeric'});$('sample').hidden=!!N;
+  $('cur').textContent=f1(L.w);const c=p.length>1?r1(cv(L.w)-cv(p[p.length-2].w)):0,D=due();
+  const say=!D.open?`Weigh in ${fmt(D.next,{weekday:'short',month:'short',day:'numeric'})}`:D.n===t?"Today is weigh-in day":`${DAYS[S.wd]}'s weigh-in is open`;
+  $('sub').innerHTML=(p.length<2?'Your starting point':c?`${c<0?'Down':'Up'} ${Math.abs(c).toFixed(1)} ${span(p[p.length-2].x,L.x).replace('this',D.open?'last':'this')}`:`Same as last time`)+'<br>'+say;$('add').textContent=D.open?'Weigh in':'Log weight';
+  $('lostL').textContent=lost<0?'Up since start':'Lost so far';$('lostV').innerHTML=f1(Math.abs(lost))+sm;
+  $('leftL').textContent=left<=0?'Goal met':past?'Still to lose':'To lose by '+md(gd);$('leftV').innerHTML=f1(left)+sm;$('leftP').textContent=left<=0?'':past?'Target date passed':need==null?'':r2(need)+' '+u+' a week';
+  /* board */
+  const B=board(),k=B.won.length,cols=columns(B.n),star=i=>isStar(i,B.n);
+  $('board').style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
+  $('board').innerHTML=Array.from({length:B.n},(_,i)=>{const on=i<k,nw=fresh!=null&&on&&i>=fresh;return`<button class="t${i===k?' next':''}${nw?' new':''}" ${nw?`style="animation-delay:${Math.min(i-fresh,20)*90}ms"`:''} data-i="${i}" aria-label="Tile ${i+1}${on?', turned':''}">${art(i,on,star(i))}</button>`}).join('');fresh=null;
+  $('capA').innerHTML=`<b>${k} of ${B.n} tiles</b><br>${k?`One for every ${each(B.step)}`:`Lose a ${each(B.step)}, turn a tile`}`;
+  if(k<B.n){let j=k;while(!star(j))j++;const w=j===B.n-1?gw:null,to=w?r1(cv(L.w)-cv(gw)):r1(r1(cv(L.w))-(r1(cv(sw))-(j+1)*B.step));$('capB').innerHTML=`<b>${to.toFixed(1).replace('.0','')} ${u}</b><br>to ${j===B.n-1?'the last star':k<5?'your first star':'your next star'}`}else $('capB').innerHTML='<b>Board complete</b>';
+  const ss=starsOf(B),nx=ss.findIndex((i,o)=>i>=k&&S.rewards[o]);$('rw').hidden=nx<0;if(nx>=0)$('rw').innerHTML=`Next reward at ${r1(r1(cv(sw))-lostAt(ss[nx],B))} ${u}: <b style="font-weight:700">${esc(S.rewards[nx])}</b>`;
+  $('rwL').innerHTML=ss.map((i,o)=>`<button data-o="${o}"><span class="t">${art(i,i<k,true)}</span><span><b>${lostAt(i,B)} ${u} down</b><span class="${S.rewards[o]?'':'none'}">${S.rewards[o]?esc(S.rewards[o]):'Add a reward'}</span></span><em>${i<k?'Earned '+md(B.won[i].x):''}</em></button>`).join('');
+  /* habits and week */
+  const td=ds(t),dn3=S.days[td]||[],m=mon(t),st=streak(),got=wkDays(m);
+  $('hab').innerHTML=S.habits.map((h,i)=>`<button data-h="${i}" aria-pressed="${dn3.includes(i)}"><span class="t">${art([0,2,5][i],dn3.includes(i))}</span>${esc(h)}<em>${dn3.includes(i)?'Done':''}</em></button>`).join('');
+  $('wkH').textContent=st>1?`${st} weeks in a row`:'Your week';
+  $('wk').innerHTML=Array.from({length:7},(_,i)=>`<div class="${m+i===t?'is':''}"><span class="t">${art(i+8,came(m+i))}</span>${fmt(m+i,{weekday:'narrow'})}</div>`).join('');
+  $('wkN').textContent=got>=3?`You've shown up ${got} days this week, so your streak is safe.`:`Check something off on ${3-got} more ${3-got===1?'day':'days'} this week to ${st?'keep your streak':'start a streak'}.`;
+  /* progress */
+  const pc=left<=0?100:Math.max(0,Math.min(99,Math.round(lost/(sw-gw)*100)));$('pct').textContent=left<=0?`You reached ${f1(gw)} ${u}`:`${pc}% of the way there`;lookText();
+  const cell=(a,b)=>`<div><dt>${a}</dt><dd>${b}</dd></div>`,pw=`<small> ${u} a week</small>`;
+  $('pc').innerHTML=cell('Average pace',rate==null?'–':(rate<0?'Up ':'')+r2(Math.abs(rate))+pw)+cell('Pace needed',need==null?'–':r2(need)+pw);
+  let s='';if(left<=0)s='Goal met. Keep weighing in to hold steady, or set a new target.';else if(past)s=`Your target date was ${mdy(gd)}. Pick a new one to aim for.`;else if(rate==null)s="After your first week you'll see your pace and an estimated finish date here.";
+  else{const eta=rate>.05?t+Math.ceil(left/rate*7):null;s=eta&&eta-t<1500?`At your average pace you'd reach ${f1(gw)} ${u} around ${mdy(eta)}. ${eta<=gd?'That is ahead of your target date.':`Your target date is ${mdy(gd)}.`}`:`Your target date is ${mdy(gd)}.`}
+  if(need>2)s+=' Making that date would take more than the 1 to 2 lb a week the CDC calls gradual, steady loss. A later date may be easier to hold.';
+  $('read').textContent=s;$('fixDate').hidden=!(past||left<=0);$('fixDate').textContent=left<=0?'Set a new target':'Set a new target date';
+  const bl=sw-Math.min(...p.map(q=>q.w)),f=bl/(sw-gw)+1e-9,bs=bestStreak(),five=u==='lb'?5:2;
+  $('bad').innerHTML=[['First weigh-in',p.length>1],[`${five} ${u} down`,cv(bl)+1e-6>=five],['Quarter way',f>=.25],['Halfway',f>=.5],['Three quarters',f>=.75],['Goal reached',f>=1],['4 week streak',bs>=4],['12 week streak',bs>=12],['26 weigh-ins',p.length>26]].map(([n,on],i)=>`<div class="${on?'':'off'}"><span class="t">${art(i*4+1,on,i===5||i===3)}</span>${n}</div>`).join('');
+  const ch=p.slice(1).map((q,i)=>({x:q.x,c:r1(cv(q.w)-cv(p[i].w))})),rec=ch.slice(-8).reverse(),mx=Math.max(1,...rec.map(q=>Math.abs(q.c))),k4=Math.min(4,ch.length),sum=k4?r1(cv(L.w)-cv(p[p.length-1-k4].w)):0;
+  $('wbN').textContent=k4<2?`Each ${DAYS[S.wd]} weigh-in adds a bar here.`:`${sum?(sum<0?'Down ':'Up ')+Math.abs(sum).toFixed(1)+' '+u:'No change'} over your last ${k4} weigh-ins. Longer bars are bigger changes.`;
+  $('wb').innerHTML=rec.map(q=>`<li><span>${md(q.x)}</span><i style="width:${Math.abs(q.c)/mx*100}%;background:var(--${q.c>0?'up':'down'})"></i><b class="${q.c>0?'up':q.c?'dn':''}">${q.c?(q.c<0?'−':'+')+Math.abs(q.c).toFixed(1):'0'}</b></li>`).join('');
+  $('list').innerHTML=p.map((q,i)=>({q,i,c:i?q.w-p[i-1].w:0})).concat(S.log.filter(e=>e.x).map(e=>({q:{...e,x:dn(e.d),extra:1},i:0,c:0}))).sort((a,b)=>b.q.x-a.q.x).map(({q,i,c})=>{const x=chg(c);return`<li><button class="row${q.extra?' ex':''}" data-d="${q.start?'':q.d}" aria-label="${q.start?'Edit starting weight':'Edit '+md(q.x)}"><span><b>${mdy(q.x)}</b><span class="wn">${q.start?'Start':q.extra?'Daily check':'Week '+Math.max(1,Math.round((q.x-p[0].x)/7))}</span></span><span class="w">${cv(q.w).toFixed(1)} <small>${u}</small></span><span class="d ${x[0]==='−'?'dn':x[0]==='+'?'up':''}">${i?x:''}</span>${q.n?`<span class="n">${esc(q.n)}</span>`:''}</button></li>`}).join('');
+  waist();draw();remind();widget()};
+/* ---------- waist: kept in inches, shown in centimeters with kilograms ---------- */
+const wu=()=>S.unit==='kg'?'cm':'in',wv=v=>r1(S.unit==='kg'?v*CM:v);
+const waist=()=>{const a=[...S.waist].sort((x,y)=>x.d<y.d?-1:1),n=a.length,u=wu(),el=$('wchart'),W=el.clientWidth,H=150;
+  if(!n)$('wsN').textContent="Your waist can shrink in weeks when the scale doesn't move. Measure once a month to see it.";
+  else{const c=r1(wv(a[n-1].v)-wv(a[0].v)),nx=dn(a[n-1].d)+30;$('wsN').textContent=`${wv(a[n-1].v)} ${u} now${n>1?(c?`, ${c<0?'down':'up'} ${Math.abs(c)} since ${md(dn(a[0].d))}`:`, the same as ${md(dn(a[0].d))}`):''}. ${nx<=now()?'Time for a new measurement.':`Next one around ${md(nx)}.`}`}
+  $('wsL').innerHTML=a.slice(-4).reverse().map(e=>`<button data-d="${e.d}"><span hidden></span><span>${mdy(dn(e.d))}</span><b>${wv(e.v)} ${u}</b></button>`).join('');
+  el.style.display=n>1?'':'none';if(n<2||!W)return;const x0=dn(a[0].d),x1=dn(a[n-1].d),vs=a.map(e=>e.v),hi=Math.max(...vs),lo=Math.min(...vs),X=d=>8+(dn(d)-x0)/(x1-x0)*(W-24),Y=v=>30+(hi-v)/Math.max(hi-lo,.1)*(H-72),P=a.map(e=>[X(e.d),Y(e.v)]);
+  el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.innerHTML=`<path d="M${P.map(q=>q.join(' ')).join('L')}" fill="none" stroke="var(--down)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${P.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="4.5" fill="var(--down)" stroke="var(--bg)" stroke-width="2"/>`).join('')}
+  <text class="k" x="4" y="${P[0][1]-12}">${wv(a[0].v)}</text><text class="k" x="${W-6}" y="${P[n-1][1]-12}" text-anchor="end">${wv(a[n-1].v)}</text><text x="4" y="${H-4}">${md(x0)}</text><text x="${W-6}" y="${H-4}" text-anchor="end">${md(x1)}</text>`};
+/* ---------- home screen widget: the same board, drawn to a picture ---------- */
+let wKey='',wRun=0;const widget=()=>{if(!N||!N.widget)return;const B=board(),k=B.won.length,D=due(),dark=getComputedStyle(document.documentElement).colorScheme==='dark'||S.look==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches,p=pts(),lost=S.plan.sw-p[p.length-1].w,
+  say=lost<0?`${f1(-lost)} ${S.unit} up`:`${f1(lost)} ${S.unit} lost`,d=D.open?D.n:D.next,key=[B.n,B.step,k,dark,say,d].join();if(key===wKey)return;wKey=key;
+  const run=++wRun,c=columns(B.n),z=64,g=6,w=c*(z+g)-g,h=Math.ceil(B.n/c)*(z+g)-g,blank=dark?'#383080':'#f9b81f',tone=dark?'#4a4199':'#ffd76c';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs><clipPath id="r"><rect width="40" height="40" rx="7"/></clipPath></defs>${Array.from({length:B.n},(_,i)=>`<g transform="translate(${i%c*(z+g)} ${Math.floor(i/c)*(z+g)}) scale(${z/40})" clip-path="url(#r)">${art(i,i<k,isStar(i,B.n)).replace(/<svg[^>]*>|<\/svg>/g,'').replaceAll('var(--blank)',blank).replaceAll('var(--tone)',tone)}</g>`).join('')}</svg>`;
+  const im=new Image;im.onload=()=>{if(run!==wRun)return;const cv2=document.createElement('canvas');cv2.width=w;cv2.height=h;cv2.getContext('2d').drawImage(im,0,0);N.widget(cv2.toDataURL('image/png').split(',')[1],say,d,dark)};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)};
+/* called after a weigh-in is saved: turns new tiles, and celebrates stars */
+const celebrate=(before,undo)=>{const B=board(),k=B.won.length;fresh=k>before?before:null;go('today');render();if(k<=before)return toast('Saved',undo);
+  let s=-1;for(let i=before;i<k;i++)if(i%5===4||i===B.n-1)s=i;if(s<0)return toast(k-before===1?'You turned a tile':`You turned ${k-before} tiles`,undo);
+  toast('Saved',undo);const all=k===B.n;$('winT').innerHTML=art(s,true,true);$('winH').textContent=all?'Board complete':`${Math.round((s+1)*B.step*10)/10} ${S.unit} down`;
+  $('winP').textContent=all?`You reached ${f1(S.plan.gw)} ${S.unit}. Every tile is yours.`:`That's a star. You've turned ${k} of ${B.n} tiles.`;
+  const treats=starsOf(B).map((i,o)=>i>=before&&i<k?S.rewards[o]:'').filter(Boolean);$('winR').hidden=!treats.length;$('winR').textContent=treats.length?`Your reward: ${treats.join(', ')}`:'';$('winX').textContent=all?'See the board':'Keep going';setTimeout(()=>$('dWin').showModal(),matchMedia('(prefers-reduced-motion:reduce)').matches?0:Math.min(k-before,20)*90+650)};
+/* ---------- toast ---------- */
+let tt;const toast=(m,undo)=>{const t=$('toast'),b=t.lastElementChild;t.firstElementChild.textContent=m;b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?7000:4000)};
+const err=(id,m)=>{$(id).textContent=m||'';$(id).hidden=!m;if(m)$(id).scrollIntoView({block:'nearest'});return false};
+/* ---------- weigh-in sheet ---------- */
+const prevOf=d=>{const p=pts().filter(q=>q.x<d&&q.d!==editing);return p[p.length-1]};
+const delta=()=>{const w=num($('wIn').value),d=$('dIn').value,q=d&&prevOf(dn(d));let m='\u00a0';
+  if(q&&w>0){const c=Math.round((w-cv(q.w))*10)/10;m=c?`${Math.abs(c).toFixed(1)} ${S.unit} ${c<0?'down':'up'} from ${md(q.x)}`:`Same as ${md(q.x)}`}$('delta').textContent=m};
+let counts=true;const kind=(reset)=>{const d=$('dIn').value;if(!d)return;const n=dn(d),on=dow(n)===S.wd;$('cntBox').hidden=on;
+  if(on)counts=true;else if(reset)counts=near(n)<n&&!S.log.some(e=>!e.x&&e.d!==editing&&near(dn(e.d))===near(n))&&near(n)>dn(S.plan.sd);
+  $('cN').setAttribute('aria-pressed',!counts);$('cY').setAttribute('aria-pressed',counts);
+  $('cntH').textContent=counts?`This stands in for ${DAYS[S.wd]}, ${md(near(n))}, and counts toward your goal.`:`Your weigh-in day is ${DAYS[S.wd]}. This is saved in your log and won't change your progress.`};
+$('cN').onclick=()=>{counts=false;kind()};$('cY').onclick=()=>{counts=true;kind()};
+const openLog=d=>{editing=d||null;const e=S.log.find(x=>x.d===d),p=pts();$('tLog').textContent=e?'Edit weigh-in':'Log weight';
+  $('wIn').value=f1(e?e.w:p[p.length-1].w);$('dIn').value=e?e.d:ds(now());$('dIn').max=ds(now());$('dIn').min=ds(dn(S.plan.sd)+1);$('nIn').value=e?e.n:'';$('del').hidden=!e;$('cLog').hidden=!!e;err('eLog');counts=!(e&&e.x);kind(!e);delta();$('dLog').showModal();$('dLog').focus();document.activeElement.blur()};
+const bump=k=>{const w=num($('wIn').value);if(w>0){$('wIn').value=(Math.round((w+k)*10)/10).toFixed(1);delta()}};
+for(const[id,k]of[['minus',-.1],['plus',.1]]){let a,b;const stop=()=>{clearTimeout(a);clearInterval(b)};
+  $(id).onpointerdown=()=>{stop();a=setTimeout(()=>{b=setInterval(()=>bump(k),55)},380)};for(const e of['pointerup','pointerleave','pointercancel'])$(id).addEventListener(e,stop);$(id).onclick=()=>bump(k);$(id).oncontextmenu=e=>e.preventDefault()}
+$('wIn').oninput=delta;$('dIn').oninput=()=>{kind(true);delta()};$('wIn').onfocus=e=>e.target.select();
+const okW=(w,u)=>{const lb=back(w,u);return lb>=50&&lb<=1000};
+$('fLog').onsubmit=ev=>{ev.preventDefault();const w=num($('wIn').value),d=$('dIn').value;
+  if(!okW(w,S.unit))return err('eLog','Enter your weight, such as '+(S.unit==='lb'?'180.4':'81.8')+'.');
+  if(!d)return err('eLog','Pick the date you weighed in.');
+  if(dn(d)>now())return err('eLog','That date is in the future. Pick today or earlier.');
+  if(dn(d)<=dn(S.plan.sd))return err('eLog',`Your plan starts ${mdy(dn(S.plan.sd))}. Pick a later date, or change the start in your plan.`);
+  if(d!==editing&&S.log.some(e=>e.d===d)&&$('eLog').dataset.ok!==d){$('eLog').dataset.ok=d;return err('eLog',`You already logged ${md(dn(d))}. Save again to replace it.`)}
+  delete $('eLog').dataset.ok;
+  const old=JSON.stringify(S),{sw,gw}=S.plan,before=board().won.length,was=S.log.find(e=>e.d===editing),shown=was&&f1(was.w)===$('wIn').value;
+  S.log=S.log.filter(e=>e.d!==d&&e.d!==editing);if(counts)S.log.forEach(e=>{if(!e.x&&near(dn(e.d))===near(dn(d)))e.x=1});S.log.push({d,w:shown?was.w:back(w,S.unit),n:$('nIn').value.trim(),...(counts?{}:{x:1})});scrub=null;save();$('dLog').close();const undo=()=>{S=JSON.parse(old);save();render()};if(counts)celebrate(before,undo);else{render();toast('Saved as a daily check',undo)}};
+$('del').onclick=()=>{const old=JSON.stringify(S);S.log=S.log.filter(e=>e.d!==editing);scrub=null;save();$('dLog').close();render();toast('Weigh-in deleted',()=>{S=JSON.parse(old);save();render()})};
+/* ---------- plan sheet ---------- */
+const setU=u=>{for(const i of['sW','gW']){const w=num($(i).value);if(w>0&&u!==unit)$(i).value=f1(back(w,unit),u)}unit=u;$('uLb').setAttribute('aria-pressed',u==='lb');$('uKg').setAttribute('aria-pressed',u==='kg');paceHint()};
+const paceHint=()=>{const a=num($('sW').value),b=num($('gW').value),d=$('sD').value,e=$('gD').value;let m='';
+  if(a>b&&d&&e&&dn(e)>dn(d)){const p=(a-b)/((dn(e)-dn(d))/7);m=`That is ${p.toFixed(2)} ${unit} a week from start to target.`;if(back(p,unit)>2)m+=' The CDC describes gradual, steady loss as about 1 to 2 lb a week. A later date may be easier to hold.'}$('pace').textContent=m;$('pace').hidden=!m};
+let wdNow=0,wdSet=false;const wds=()=>{if(!wdSet&&$('sD').value)wdNow=dow(dn($('sD').value));$('wd').innerHTML=DAYS.map((d,i)=>`<button type="button" data-w="${i}" aria-label="${d}" aria-pressed="${i===wdNow}">${d[0]}</button>`).join('');$('wdH').textContent=`Every ${DAYS[wdNow]}, ideally at the same time of day.`};
+$('wd').onclick=e=>{const b=e.target.closest('[data-w]');if(b){wdNow=+b.dataset.w;wdSet=true;wds();$('wd').children[wdNow].focus()}};
+let remNow=true;const rems=()=>{$('rY').setAttribute('aria-pressed',remNow);$('rN').setAttribute('aria-pressed',!remNow);$('rT').style.visibility=remNow?'':'hidden';const off=!!(N&&N.canNotify&&!N.canNotify());$('rF').hidden=!(remNow&&S&&off);$('rS').hidden=!remNow||!S||off};
+let st;$('rS').onclick=()=>{const b=$('rS');if(N)N.testReminder();b.textContent=N?'Sent. Swipe down from the top to see it':'Reminders work in the installed app';clearTimeout(st);st=setTimeout(()=>b.textContent='Send a test reminder',5000)};
+$('rY').onclick=()=>{remNow=true;rems()};$('rN').onclick=()=>{remNow=false;rems()};$('rF').onclick=()=>N.askToNotify();
+let lookNow='light';const segs=()=>document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lookNow));
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lookNow=b.dataset.l;segs()});
+const openPlan=()=>{const p=S&&S.plan;unit=S?S.unit:'lb';$('tPlan').textContent=S?'Your plan':'Set up your board';$('intro').hidden=$('data').hidden=$('cPlan').hidden=true;$('intro').hidden=!!S;$('data').hidden=$('more2').hidden=!S;$('cPlan').hidden=!S;$('sPlan').textContent=S?'Save plan':'Start';
+  for(const i of[0,1,2])$('h'+i).value=(S?S.habits:HAB)[i];lookNow=S?S.look:'light';segs();
+  $('sD').value=p?p.sd:ds(now());$('sD').max=ds(now());$('gD').value=p?p.gd:'';$('sW').value=p?f1(p.sw):'';$('gW').value=p?f1(p.gw):'';err('ePlan');wdSet=!!S;auto();remNow=S?S.rem.on:true;$('rT').value=S?S.rem.t:REM.t;rems();if(S)wdNow=S.wd;wds();setU(unit);if(!$('dPlan').open)$('dPlan').showModal();$('dPlan').scrollTop=0;document.activeElement.blur()};
+$('uLb').onclick=()=>setU('lb');$('uKg').onclick=()=>setU('kg');for(const i of['sD','sW','gD','gW'])$(i).oninput=()=>{paceHint();if(i==='sD')wds()};
+$('fPlan').onsubmit=ev=>{ev.preventDefault();const a=num($('sW').value),b=num($('gW').value),d=$('sD').value,e=$('gD').value;
+  if(!okW(a,unit))return err('ePlan','Enter your starting weight.');if(!okW(b,unit))return err('ePlan','Enter your target weight.');
+  if(b>=a)return err('ePlan','Your target weight needs to be lower than your starting weight.');
+  if(!d||!e)return err('ePlan','Pick both a starting date and a target date.');if(dn(d)>now())return err('ePlan','The starting date can be today or earlier.');
+  if(dn(e)<=dn(d))return err('ePlan','The target date needs to be after the starting date.');
+  if(S&&S.log.some(x=>dn(x.d)<=dn(d)))return err('ePlan','You have weigh-ins on or before that starting date. Pick an earlier one.');
+  const keep=(i,k)=>S&&f1(S.plan[k],unit)===$(i).value?S.plan[k]:back(num($(i).value),unit),first=!S;
+  S={v:1,unit,plan:{sd:d,sw:keep('sW','sw'),gd:e,gw:keep('gW','gw')},log:S?S.log:[],look:lookNow,wd:wdNow,rem:{on:remNow,t:$('rT').value||REM.t},rewards:S?S.rewards:[],waist:S?S.waist:[],days:S?S.days:{},habits:HAB.map((h,i)=>$('h'+i).value.trim()||h)};scrub=null;save();$('dPlan').close();render();toast(first?`Plan set. Your weigh-in day is ${DAYS[S.wd]}.`:'Plan saved')};
+/* ---------- backup, restore, CSV ---------- */
+const inApp=()=>N||(toast('Backup and export work in the installed app.'),$('dPlan').close(),null);
+$('bk').onclick=()=>{if(inApp())N.saveFile(`bit-by-bit-backup-${ds(now())}.json`,'application/json',JSON.stringify(S,null,1))};
+$('csv').onclick=()=>{if(!inApp())return;const p=pts(),q=s=>'"'+String(s).replace(/^([=+\-@])/,"'$1").replace(/"/g,'""')+'"';
+  const all=p.map((e,i)=>({...e,t:i?'Weekly':'Start',c:i?r1(cv(e.w)-cv(p[i-1].w)).toFixed(1):''})).concat(S.log.filter(e=>e.x).map(e=>({...e,x:dn(e.d),t:'Daily check',c:''}))).concat(S.waist.map(e=>({x:dn(e.d),t:'Waist',v:wv(e.v),c:''}))).sort((a,b)=>a.x-b.x);
+  N.saveFile(`bit-by-bit-${ds(now())}.csv`,'text/csv','\ufeff'+[`Week,Date,Type,Weight,Unit,Loss/Gain,Notes,Waist (${wu()})`,...all.map(e=>[e.t==='Start'?'START':e.t==='Weekly'?Math.max(1,Math.round((e.x-p[0].x)/7)):'',ds(e.x),e.t,e.v?'':cv(e.w).toFixed(1),e.v?'':S.unit,e.c,q(e.n||''),e.v||''].join(','))].join('\r\n'))};
+$('rs').onclick=()=>{if(inApp())N.openBackup()};
+window.__restore=t=>{let o=null;try{o=JSON.parse(t)}catch(e){}if(!valid(o))return err('ePlan',"That file isn't a Bit by Bit backup. Look for one named bit-by-bit-backup.");
+  const old=S&&JSON.stringify(S);S=clean(o);scrub=null;save();$('dPlan').close();render();toast(`Restored ${S.log.length} weigh-in${S.log.length===1?'':'s'}`,old&&(()=>{S=JSON.parse(old);save();render()}))};
+window.__saved=ok=>{if(ok)$('dPlan').close();toast(ok?'File saved':"The file didn't save. Try another folder.")};
+window.__insets=(a,b)=>{const r=document.documentElement.style;r.setProperty('--st',a+'px');r.setProperty('--sb',b+'px');draw()};
+window.__back=()=>{const d=document.querySelector('dialog[open]');if(!S)return false;if(!d){if(view==='today')return false;go('today');return true}d.close();return true};
+window.__resume=()=>{if(!S)return;if(!document.querySelector('dialog[open]'))render();else rems()};
+/* ---------- automatic backup ---------- */
+const auto=()=>{let a={};try{a=JSON.parse(N.autoStatus())}catch(e){}const when=a.at?new Date(a.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+  $('abN').textContent=!a.on?'Your log is only on this phone. Pick a place once, such as Google Drive, and it is backed up there after every change.':a.failed?`The last backup didn't save${when?`. The one before it was ${when}`:''}. It will try again, or you can pick a new place.`:`Backing up automatically to ${a.name||'the place you picked'}.${when?` Last saved ${when}.`:''}`;
+  $('abB').textContent=a.on?'Change where backups go':'Turn on automatic backup';$('abX').hidden=!a.on};
+window.__auto=()=>auto();window.__autoPicked=ok=>{auto();if(!ok)$('abN').textContent="That place doesn't allow automatic backups. Try Google Drive or a folder on your phone."};
+$('abB').onclick=()=>{if(inApp())N.autoPick()};$('abX').onclick=()=>{N.autoStop();auto()};
+$('wdA').onclick=()=>{if(inApp()&&!N.addWidget())$('wdA').textContent='Hold your home screen, then tap Widgets'};
+/* ---------- rewards and waist sheets ---------- */
+let ro2=0,wd0=null;$('rwL').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;ro2=+b.dataset.o;const B=board();$('tRw').textContent=`Reward for ${lostAt(starsOf(B)[ro2],B)} ${S.unit} down`;$('rwI').value=S.rewards[ro2]||'';$('dRw').showModal()};
+$('fRw').onsubmit=e=>{e.preventDefault();while(S.rewards.length<=ro2)S.rewards.push('');S.rewards[ro2]=$('rwI').value.trim();save();$('dRw').close();render();toast(S.rewards[ro2]?'Reward saved':'Reward removed')};
+const openWs=d=>{wd0=d||null;const e=S.waist.find(x=>x.d===d),l=[...S.waist].sort((x,y)=>x.d<y.d?-1:1).pop();$('tWs').textContent=e?'Edit measurement':'Add a measurement';$('wsU').textContent=S.unit==='kg'?'Waist in centimeters':'Waist in inches';$('wsI').value=e||l?wv((e||l).v):'';$('wsD').value=e?e.d:ds(now());$('wsD').max=ds(now());$('xWs').hidden=!e;$('cWs').hidden=!!e;err('eWs');$('dWs').showModal();document.activeElement.blur()};
+$('wsA').onclick=()=>openWs();$('wsL').onclick=e=>{const b=e.target.closest('[data-d]');if(b)openWs(b.dataset.d)};
+$('fWs').onsubmit=e=>{e.preventDefault();const x=num($('wsI').value),v=S.unit==='kg'?x/CM:x,d=$('wsD').value;if(!goodWaist(v))return err('eWs',`Enter your waist, such as ${S.unit==='kg'?'96.5':'38'}.`);if(!d||dn(d)>now())return err('eWs','Pick today or an earlier date.');
+  const was=S.waist.find(y=>y.d===wd0),old=JSON.stringify(S);S.waist=S.waist.filter(y=>y.d!==d&&y.d!==wd0);S.waist.push({d,v:was&&wv(was.v)===x?was.v:v});save();$('dWs').close();render();toast('Measurement saved',()=>{S=JSON.parse(old);save();render()})};
+$('xWs').onclick=()=>{const old=JSON.stringify(S);S.waist=S.waist.filter(y=>y.d!==wd0);save();$('dWs').close();render();toast('Measurement deleted',()=>{S=JSON.parse(old);save();render()})};
+$('cRw').onclick=()=>$('dRw').close();$('cWs').onclick=()=>$('dWs').close();
+/* ---------- wiring ---------- */
+$('add').onclick=()=>openLog();$('openPlan').onclick=$('fixDate').onclick=openPlan;$('cLog').onclick=()=>$('dLog').close();$('cPlan').onclick=()=>$('dPlan').close();$('winX').onclick=()=>$('dWin').close();
+document.querySelectorAll('.dock [data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$('dPlan').oncancel=e=>{if(!S)e.preventDefault()};for(const i of['dLog','dPlan','dWin','dRw','dWs'])$(i).addEventListener('click',e=>{if(e.target===$(i)&&S)$(i).close()});
+$('list').onclick=e=>{const b=e.target.closest('.row');if(b)b.dataset.d?openLog(b.dataset.d):openPlan()};
+$('hab').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;const i=+b.dataset.h,d=ds(now()),a=S.days[d]||[],on=!a.includes(i);S.days[d]=on?[...a,i].sort():a.filter(x=>x!==i);if(!S.days[d].length)delete S.days[d];save();render();const n=$('hab').children[i];n.focus({preventScroll:true});if(on){n.querySelector('.t').classList.add('pop');if(S.days[d].length===3)toast("That's all three for today")}};
+$('board').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,B=board(),q=B.won[i];
+  if(q)return toast(`Tile ${i+1}: turned ${mdy(q.x)} at ${f1(q.w)} ${S.unit}`);const w=i===B.n-1?cv(S.plan.gw):r1(cv(S.plan.sw))-(i+1)*B.step;toast(`Tile ${i+1} turns at ${r1(w)} ${S.unit}`)};
+const h=$('chart');let down=false;const look=e=>{if(!geo)return;const x=e.clientX-h.getBoundingClientRect().left;let b=0;geo.P.forEach((q,i)=>{if(Math.abs(q[0]-x)<=Math.abs(geo.P[b][0]-x))b=i});if(b!==scrub){scrub=b;lookText();draw()}};
+h.onpointerdown=e=>{down=true;look(e)};h.onpointermove=e=>{if(down)look(e)};
+const end=()=>{down=false;if(scrub!=null){scrub=null;lookText();draw()}};h.onpointerup=h.onpointercancel=h.onpointerleave=end;
+const ro=new ResizeObserver(()=>draw());ro.observe(h);const roW=new ResizeObserver(()=>{if(S)waist()});roW.observe($('wchart').parentElement);
+S=load();go('today');render();if(!S)openPlan();
+}
+</script>
+</body>
+</html>

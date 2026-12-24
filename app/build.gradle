@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.tocfm.bit2bit'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.tocfm.bit2bit'
+        minSdk 28
+        targetSdk 36
+        versionCode 8
+        versionName '3.1'
+    }
+    signingConfigs {
+        // Optional test key, kept out of git. With it, builds install over the app already on the phone.
+        // Without it, Android's usual debug key is used. Never use either for Google Play.
+        debug {
+            def testKey = rootProject.file('test-key.keystore')
+            if (testKey.exists()) {
+                storeFile testKey
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}

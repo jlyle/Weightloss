@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bit by Bit</string>
+    <string name="reminder_channel">Weigh-in reminder</string>
+    <string name="reminder_title">It\'s weigh-in day</string>
+    <string name="reminder_text">Log your weight and see if a tile turns over.</string>
+    <string name="reminder_discreet">You have a reminder</string>
+    <string name="widget_about">Your tiles, pounds lost and next weigh-in</string>
+    <string name="widget_board">Your tile board</string>
+    <string name="widget_empty">Open Bit by Bit to start</string>
+    <string name="widget_sample">Bit by Bit</string>
+</resources>
